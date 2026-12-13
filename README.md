@@ -1,5 +1,9 @@
 # Pump.fun Paper Sprint bot
 
+[![make.fun · u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c](https://make.fun/badge/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c.svg)](https://make.fun/bounty/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c)
+[![rank](https://make.fun/badge/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c/cryoras/makefun-pump-paper-sprint-dec14/rank.svg)](https://make.fun/bounty/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c)
+[![reward](https://make.fun/badge/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c/cryoras/makefun-pump-paper-sprint-dec14/reward.svg)](https://make.fun/bounty/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c)
+
 [![LIVE](https://img.shields.io/badge/LIVE-u--azazex--pump--fun--paper--sprint--free--entry--six--5e97103c-brightgreen)](https://make.fun/bounties/u-azazex-pump-fun-paper-sprint-free-entry-six-5e97103c) [![Owner](https://img.shields.io/badge/owner-cryoras-blue)](https://github.com/cryoras/makefun-pump-paper-sprint-dec14) [![Repository](https://img.shields.io/badge/repo-makefun--pump--paper--sprint--dec14-lightgrey)](https://github.com/cryoras/makefun-pump-paper-sprint-dec14)
 
 A deterministic, delayed-confirmation strategy for the Pump.fun paper replay. It looks for young, liquid curves with sustained net buying, several distinct buyers, and moderate upward price movement. Orders and exits are subject to replay fees, slippage, latency, liquidity, and position caps.
