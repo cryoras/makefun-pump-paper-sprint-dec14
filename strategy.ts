@@ -7,6 +7,15 @@ type Entry = { slot: number; peak: number };
 const tapes = new Map<Pubkey, Tape>();
 const entries = new Map<Pubkey, Entry>();
 const attempted = new Set<Pubkey>();
+// Hard lifetime cap on attempted mints for the whole replay. Without it, every
+// exit frees a position slot that is immediately refilled by the next passing
+// candidate, so the bot churns through hundreds of entries (356 round trips in
+// the d4f467f grade) and fee drag plus a sub-50% win rate compound into a large
+// loss. 64 attempts still leaves ample room above a 20-round-trip floor while
+// bounding total target exposure to 64 x 0.025 = 1.6 SOL of buys. A mint is
+// added to `attempted` before its buy order is emitted and is never removed,
+// so a failed or rejected buy conservatively still consumes one of the 64.
+const MAX_ATTEMPTED_MINTS = 64;
 const SOL = 1_000_000_000n;
 
 function sell(state: BotState, mint: Pubkey): OrderInput | undefined {
@@ -80,6 +89,7 @@ export const strategy: Bot = {
     }
     candidates.sort((a,b)=>b.score-a.score || a.mint.localeCompare(b.mint));
     for (const c of candidates) {
+      if (attempted.size >= MAX_ATTEMPTED_MINTS) break;
       if (slots <= 0 || orders.length >= 4 || free < c.amount + state.txFeeLamports()) break;
       attempted.add(c.mint);
       orders.push({ side: 'buy', mint: c.mint, quote_lamports: c.amount, max_slippage_bps: 1200 });
