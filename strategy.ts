@@ -19,10 +19,7 @@ export const strategy: Bot = {
     const orders: OrderInput[] = [];
     for (const e of batch.events) {
       if (e.event === 'CreateEvent') tapes.set(e.mint, { points: [], first: e.slot });
-      if (e.event === 'CompleteEvent') {
-        tapes.delete(e.mint);
-        entries.delete(e.mint);
-      }
+      if (e.event === 'CompleteEvent') tapes.delete(e.mint);
       if (e.event !== 'TradeEvent') continue;
       const t = tapes.get(e.mint);
       if (!t) continue;
@@ -33,11 +30,21 @@ export const strategy: Bot = {
       else t.points.push({ slot: e.slot, price, net, buys: Number(e.is_buy), wallets: new Set([e.user]) });
       while (t.points.length > 24) t.points.shift();
     }
+    const pendingMints = new Set([...state.pending.values()].map(p => p.order.mint));
+    const pendingSells = new Set([...state.pending.values()].filter(p => p.order.side === 'sell').map(p => p.order.mint));
+    // An entry is dropped only once its position is truly gone and no order for the mint is
+    // still pending, so a failed or rejected sell is retried on a later batch instead of
+    // leaving the position stuck with no exit logic.
+    for (const mint of entries.keys()) {
+      if (!state.positions.has(mint) && !pendingMints.has(mint)) entries.delete(mint);
+    }
     for (const [mint, pos] of state.positions) {
-      const entry = entries.get(mint);
+      if (pendingSells.has(mint)) continue;
       const curve = state.curves.get(mint);
-      if (!entry || !curve) continue;
+      if (!curve) continue;
       const price = Number(curve.virtual_quote_reserves) / Math.max(1, Number(curve.virtual_token_reserves));
+      let entry = entries.get(mint);
+      if (!entry) { entry = { slot: batch.slot, peak: price }; entries.set(mint, entry); }
       entry.peak = Math.max(entry.peak, price);
       const basis = Number(pos.cost_lamports) / Math.max(1, Number(pos.token_amount));
       const pnl = price / Math.max(basis, 1e-20);
@@ -45,7 +52,7 @@ export const strategy: Bot = {
       const tape = tapes.get(mint)?.points.slice(-5) ?? [];
       const net = tape.reduce((a, p) => a + p.net, 0);
       if (pnl < 0.82 || price < entry.peak * 0.78 || (age > 900 && pnl < 1.08) || (tape.length >= 4 && net < -0.08)) {
-        const o = sell(state, mint); if (o) { orders.push(o); entries.delete(mint); }
+        const o = sell(state, mint); if (o) orders.push(o);
       }
     }
     if (orders.length) return orders.slice(0, 16);
@@ -53,6 +60,7 @@ export const strategy: Bot = {
     let slots = state.hello.caps.max_open_positions - state.committedPositionCount();
     const candidates: { mint: Pubkey; score: number; amount: bigint }[] = [];
     for (const [mint, t] of tapes) {
+      if (batch.slot - t.first > 1800 && !state.positions.has(mint)) { tapes.delete(mint); continue; }
       const curve = state.curves.get(mint);
       if (!curve || curve.complete || attempted.has(mint) || t.points.length < 6 || batch.slot - t.first > 1800) continue;
       const recent = t.points.slice(-8), older = t.points.slice(-16, -8);
